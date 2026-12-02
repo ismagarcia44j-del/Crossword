@@ -99,7 +99,10 @@ class CrosswordCreator():
         (Remove any values that are inconsistent with a variable's unary
          constraints; in this case, the length of the word.)
         """
-        raise NotImplementedError
+        # All the values that are not the same key length delete it.
+        # Iterate on the dict, key,values 
+        for obj in self.domains:
+            self.domains [obj] = {word for word in self.domains [obj] if len(word) == obj.length}
 
     def revise(self, x, y):
         """
