@@ -1,4 +1,4 @@
-import sys
+import sys, copy
 
 from crossword import *
 
@@ -113,7 +113,15 @@ class CrosswordCreator():
         Return True if a revision was made to the domain of `x`; return
         False if no revision was made.
         """
-        raise NotImplementedError
+        revised = False
+        if (overlap := self.crossword.overlaps[(x,y)]) is not None:
+            for xword in copy.copy(self.domains[x]):
+                if not any(xword[overlap[0]] == yword[overlap[1]] for yword in self.domains[y]):
+                    self.domains[x].remove(xword)
+                    revised = True
+            return revised
+        else:
+            return False
 
     def ac3(self, arcs=None):
         """

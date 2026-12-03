@@ -20,3 +20,34 @@ def test_enforce_node_consistency(tmp_path):
         down: {"TO", "NO"},
     }
     assert crossword.words == {"CAT", "DOG", "BIRD", "A", "TO", "NO"}  # vocabulary untouched
+
+def test_revise(tmp_path):
+    structure = tmp_path / "structure.txt"
+    words = tmp_path / "words.txt"
+    structure.write_text("___\n#_#\n___\n")
+    words.write_text("cat\n")
+
+    crossword = Crossword(str(structure), str(words))
+    creator = CrosswordCreator(crossword)
+
+    a1 = Variable(0, 0, Variable.ACROSS, 3)
+    a2 = Variable(2, 0, Variable.ACROSS, 3)
+    d = Variable(0, 1, Variable.DOWN, 3)
+
+    # a1 and d overlap at (1, 0): a1[1] must equal d[0]
+    creator.domains[a1] = {"CAT", "DOG"}
+    creator.domains[d] = {"APE", "ARC", "ZIP"}
+    creator.domains[a2] = {"BIT"}
+
+    # 1. A revision is made: "DOG" has no partner in d
+    assert creator.revise(a1, d) is True
+    assert creator.domains[a1] == {"CAT"}
+    assert creator.domains[d] == {"APE", "ARC", "ZIP"}   # y untouched
+
+    # 2. Same call again: nothing to remove
+    assert creator.revise(a1, d) is False
+    assert creator.domains[a1] == {"CAT"}
+
+    # 3. No overlap between a1 and a2
+    assert creator.revise(a1, a2) is False
+    assert creator.domains[a1] == {"CAT"}
