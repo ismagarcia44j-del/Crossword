@@ -87,3 +87,31 @@ def test_ac3(tmp_path):
     creator.domains[d] = {"APE"}
     creator.domains[a2] = {"BEE"}
     assert creator.ac3() is False   
+
+def test_assignment_complete(tmp_path):
+    structure = tmp_path / "structure.txt"
+    words = tmp_path / "words.txt"
+
+    structure.write_text("___\n#_#\n___\n")
+    words.write_text("cat\ndog\nape\n")
+
+    crossword = Crossword(str(structure), str(words))
+    creator = CrosswordCreator(crossword)
+
+    variables = crossword.variables
+
+    # Case 1: Empty assignment
+    assert creator.assignment_complete({}) is False
+
+    # Case 2: Partial assignment
+    partial_assignment = {
+        next(iter(variables)): "CAT"
+    }
+    assert creator.assignment_complete(partial_assignment) is False
+
+    # Case 3: Complete assignment
+    complete_assignment = {
+        variable: "CAT"
+        for variable in variables
+    }
+    assert creator.assignment_complete(complete_assignment) is True
