@@ -51,3 +51,39 @@ def test_revise(tmp_path):
     # 3. No overlap between a1 and a2
     assert creator.revise(a1, a2) is False
     assert creator.domains[a1] == {"CAT"}
+
+def test_ac3(tmp_path):
+    structure = tmp_path / "structure.txt"
+    words = tmp_path / "words.txt"
+    structure.write_text("___\n#_#\n___\n")
+    words.write_text("cat\n")
+
+    crossword = Crossword(str(structure), str(words))
+    creator = CrosswordCreator(crossword)
+
+    a1 = Variable(0, 0, Variable.ACROSS, 3)
+    a2 = Variable(2, 0, Variable.ACROSS, 3)
+    d = Variable(0, 1, Variable.DOWN, 3)
+    # Overlaps: a1[1] == d[0] and a2[1] == d[2]
+
+    # 1. arcs=None, with propagation
+    creator.domains[a1] = {"CAT", "DOG"}
+    creator.domains[d] = {"APE", "ZIP"}
+    creator.domains[a2] = {"BEE", "TPT"}
+    assert creator.ac3() is True
+    assert creator.domains == {a1: {"CAT"}, d: {"APE"}, a2: {"BEE"}}
+
+    # 2. arcs given: only that arc is processed, and the caller's list is untouched
+    creator.domains[a1] = {"CAT", "DOG"}
+    creator.domains[d] = {"APE", "ZIP"}
+    creator.domains[a2] = {"BEE", "TPT"}
+    arcs = [(a1, d)]
+    assert creator.ac3(arcs) is True
+    assert creator.domains == {a1: {"CAT"}, d: {"APE", "ZIP"}, a2: {"BEE", "TPT"}}
+    assert arcs == [(a1, d)]
+
+    # 3. a domain ends up empty
+    creator.domains[a1] = {"DOG"}
+    creator.domains[d] = {"APE"}
+    creator.domains[a2] = {"BEE"}
+    assert creator.ac3() is False   

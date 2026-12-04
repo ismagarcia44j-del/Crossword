@@ -132,8 +132,22 @@ class CrosswordCreator():
         Return True if arc consistency is enforced and no domains are empty;
         return False if one or more domains end up empty.
         """
-        raise NotImplementedError
+        
+        if arcs is None:
+            arcs = {arc for arc,overlap in self.crossword.overlaps.items() if overlap is not None}
 
+        arcs = set(arcs)
+
+        while arcs:
+            x,y = arcs.pop()
+            if self.revise(x,y):
+                if len(self.domains[x]) == 0:
+                    return False
+                x_neighbors = self.crossword.neighbors(x) - {y}
+                for z in x_neighbors:
+                    arcs.add((z,x))
+        return True
+        
     def assignment_complete(self, assignment):
         """
         Return True if `assignment` is complete (i.e., assigns a value to each
