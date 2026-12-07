@@ -155,13 +155,35 @@ class CrosswordCreator():
         """
         return all(v in assignment for v in self.crossword.variables)
     
-    
     def consistent(self, assignment):
         """
         Return True if `assignment` is consistent (i.e., words fit in crossword
         puzzle without conflicting characters); return False otherwise.
         """
-        raise NotImplementedError
+        unrepeated_words = len(set(assignment.values()))
+        assignment_words = len(assignment.values())
+        
+        if unrepeated_words != assignment_words:
+            # ALL VALUES DISTINCT
+            return False
+        
+        if any(var.length != len(wor) for var, wor in assignment.items()):
+        # EVERY VALUE HAS THE CORRECT LENGTH
+            return False
+        
+        for x in assignment:
+        # Who is my neighbor?
+            x_neighbors = self.crossword.neighbors(x)
+            # Where is the overlap with him?
+            for y in x_neighbors:
+                if y not in assignment:
+                    continue 
+                x_index, y_index = self.crossword.overlaps[(x,y)]
+                if not assignment[x][x_index] == assignment[y][y_index]:
+                # conflicts between neighbors
+                    return False
+        return True
+
 
     def order_domain_values(self, var, assignment):
         """

@@ -115,3 +115,33 @@ def test_assignment_complete(tmp_path):
         for variable in variables
     }
     assert creator.assignment_complete(complete_assignment) is True
+
+def test_consistent(tmp_path):
+    structure = tmp_path / "structure.txt"
+    words = tmp_path / "words.txt"
+    structure.write_text("___\n#_#\n___\n")
+    words.write_text("cat\n")
+
+    crossword = Crossword(str(structure), str(words))
+    creator = CrosswordCreator(crossword)
+
+    a1 = Variable(0, 0, Variable.ACROSS, 3)
+    a2 = Variable(2, 0, Variable.ACROSS, 3)
+    d = Variable(0, 1, Variable.DOWN, 3)
+    # Overlaps: a1[1] == d[0] and a2[1] == d[2]
+
+    # Empty assignment
+    assert creator.consistent({}) is True
+    # Partial: neighbor d is unassigned, not a conflict
+    assert creator.consistent({a1: "CAT"}) is True
+    # Partial: a1 and a2 are both assigned, but d (their neighbor) is not
+    assert creator.consistent({a1: "CAT", a2: "BEE"}) is True
+    # Complete and valid
+    assert creator.consistent({a1: "CAT", d: "APE", a2: "BEE"}) is True
+
+    # Conflict at the overlap: a1[1] = "A", d[0] = "Z"
+    assert creator.consistent({a1: "CAT", d: "ZIP"}) is False
+    # Repeated word (a1 and a2 don't overlap, so only this rule rejects it)
+    assert creator.consistent({a1: "CAT", a2: "CAT"}) is False
+    # Wrong length (d is unassigned, so only this rule rejects it)
+    assert creator.consistent({a1: "CA"}) is False
