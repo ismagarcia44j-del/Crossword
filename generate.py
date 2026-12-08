@@ -1,7 +1,7 @@
 import sys, copy
 
 from crossword import *
-
+from collections import Counter
 
 class CrosswordCreator():
 
@@ -184,7 +184,6 @@ class CrosswordCreator():
                     return False
         return True
 
-
     def order_domain_values(self, var, assignment):
         """
         Return a list of values in the domain of `var`, in order by
@@ -192,8 +191,41 @@ class CrosswordCreator():
         The first value in the list, for example, should be the one
         that rules out the fewest values among the neighbors of `var`.
         """
-        raise NotImplementedError
 
+        ruleout_var_words= list()
+        # Who is my neighbor?
+        var_neighbors = self.crossword.neighbors(var)
+        
+        for xword in self.domains[var]:
+            for y in var_neighbors:
+                if y not in assignment:
+                    # Where is the overlap with him?
+                    var_index,y_index = self.crossword.overlaps[(var,y)]
+                    for y_word in self.domains[y]:
+                        if xword[var_index] != y_word[y_index]:
+                            ruleout_var_words.append(xword)
+
+        ruleout_var_words = Counter(ruleout_var_words)
+        
+        if len(self.domains[var])>len(ruleout_var_words):
+            zero_rule_words = self.domains[var] - set(dict.fromkeys(ruleout_var_words))
+            for w in zero_rule_words:
+                ruleout_var_words [w] = 0
+        
+        ascendent_var_words = sorted(ruleout_var_words.items(), key = lambda k: k[1])
+        return [word[0] for word in ascendent_var_words]
+        
+        """
+        def rules_out(value):
+        count = 0
+        for neighbor in self.crossword.neighbors(var) - assignment.keys():
+            i, j = self.crossword.overlaps[(var, neighbor)]
+            count += sum(value[i] != word[j] for word in self.domains[neighbor])
+        return count
+
+        return sorted(self.domains[var], key=rules_out)
+        """
+                
     def select_unassigned_variable(self, assignment):
         """
         Return an unassigned variable not already part of `assignment`.
@@ -202,8 +234,22 @@ class CrosswordCreator():
         degree. If there is a tie, any of the tied variables are acceptable
         return values.
         """
-        raise NotImplementedError
+        unassigned_variables = [(var, len(self.domains[var])) for var in self.domains.keys() - assignment.keys()]
+    
+        def find_min_max(iterable, spec):
+            """
+            It returns the list of minimums, repeated or unique of them.
+            """
+            # function to reuse
+            the_min = spec(iterable, key = lambda x : x[1])
+            return {fit[0] : fit[1] for fit in iterable if fit[1] == the_min[1]}
 
+        if len(num_values_minimums := find_min_max(unassigned_variables, min))>1:
+            num_neighbors = [(var, len(self.crossword.neighbors(var))) for var in num_values_minimums]
+            return list(find_min_max(num_neighbors, max))[0]
+        else:
+            return list(num_values_minimums)[0]
+ 
     def backtrack(self, assignment):
         """
         Using Backtracking Search, take as input a partial assignment for the
@@ -213,9 +259,18 @@ class CrosswordCreator():
 
         If no assignment is possible, return None.
         """
-        raise NotImplementedError
-
-
+        if self.assignment_complete(assignment):
+            return assignment
+        var = self.select_unassigned_variable(assignment)
+        for val in self.order_domain_values(var, assignment):
+            assignment[var] = val
+            if self.consistent(assignment):
+                result = self.backtrack(assignment)
+                if result is not None:
+                    return result
+            del assignment[var]
+        return None
+    
 def main():
 
     # Check usage
